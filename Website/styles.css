@@ -239,13 +239,42 @@ code {
   margin: 0;
 }
 
-.btn.is-copied {
-  background-color: var(--accent);
-  color: var(--accent-ink);
+/* "Copied!" note that pops up above a copy button. */
+.copy-button {
+  position: relative;
 }
 
-.btn.is-copied svg {
-  fill: var(--accent-ink);
+.copy-note {
+  position: absolute;
+  bottom: calc(100% + 0.625rem);
+  left: 50%;
+  padding: 0.3rem 0.625rem;
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 0.25rem);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.copy-note::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 0.3rem solid transparent;
+  border-top-color: var(--accent);
+  transform: translateX(-50%);
+}
+
+.copy-note.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* ---------- URL field ---------- */
