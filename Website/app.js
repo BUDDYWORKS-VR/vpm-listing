@@ -207,6 +207,16 @@ const showLicense = async (pkg) => {
 };
 
 document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
+  // Start loading the license as soon as the button is pointed at or focused,
+  // so the text is usually there by the time the dialog opens.
+  const preload = () => {
+    const pkg = PACKAGES[button.dataset.packageId];
+    if (pkg && licenseSources(pkg).length > 0) loadLicense(pkg);
+  };
+  button.addEventListener('pointerenter', preload);
+  button.addEventListener('pointerdown', preload);
+  button.addEventListener('focus', preload);
+
   button.addEventListener('click', () => {
     const packageId = button.dataset.packageId;
     const pkg = PACKAGES[packageId];
