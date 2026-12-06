@@ -83,9 +83,14 @@ if (addKeys.length > 0) {
 
 // ---------- Copy buttons ----------
 
+// A "Copied!" note pops up above the button. The button itself stays the same, so its
+// width doesn't change and the URL field next to it doesn't shift.
 document.querySelectorAll('.copy-button').forEach((button) => {
-  const label = button.querySelector('span');
-  const original = label.textContent;
+  const note = document.createElement('span');
+  note.className = 'copy-note';
+  note.setAttribute('role', 'status');
+  button.append(note);
+
   let timer;
   button.addEventListener('click', async () => {
     const field = $(button.dataset.copyTarget);
@@ -95,13 +100,10 @@ document.querySelectorAll('.copy-button').forEach((button) => {
     } catch {
       document.execCommand('copy');
     }
-    button.classList.add('is-copied');
-    label.textContent = 'Copied!';
+    note.textContent = 'Copied!';
+    note.classList.add('is-visible');
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      button.classList.remove('is-copied');
-      label.textContent = original;
-    }, 1200);
+    timer = setTimeout(() => note.classList.remove('is-visible'), 1200);
   });
 });
 
