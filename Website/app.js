@@ -52,7 +52,6 @@ document.querySelectorAll('dialog').forEach((dialog) => {
 
 const helpDialog = $('addListingToVccHelp');
 $('urlBarHelp').addEventListener('click', () => openDialog(helpDialog));
-$('packageInfoListingHelp').addEventListener('click', () => openDialog(helpDialog));
 // ---------- Add to VCC prompt ----------
 // Shown by the main "Add to VCC" button and by the ?addVPM deep link.
 // Discord embed buttons only allow https links, so the embed points at
