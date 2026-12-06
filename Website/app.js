@@ -33,7 +33,7 @@ const $ = (id) => document.getElementById(id);
 // registers alcom:, but only takes over vcc: when the user opts in.
 const APPS = {
   vcc: { name: 'VCC', fullName: 'VRChat Creator Companion', scheme: 'vcc' },
-  alcom: { name: 'ALCOM', fullName: 'ALCOM', scheme: 'alcom' },
+  alcom: { name: 'ALCOM', fullName: 'ALCOM app', scheme: 'alcom' },
 };
 const addRepo = (app) => window.location.assign(`${app.scheme}://vpm/addRepo?url=${encodeURIComponent(LISTING_URL)}`);
 
