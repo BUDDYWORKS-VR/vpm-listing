@@ -167,6 +167,32 @@ const licenseSources = (pkg) => {
   return sources;
 };
 
+// License files are hard-wrapped at ~80 columns, which leaves short orphan lines whenever
+// the box is narrower. Join wrapped lines back into paragraphs so they wrap at the box width.
+// A line counts as wrapped when it is long and the next line continues the same paragraph:
+// not blank, not a list item and not indented further. Headings, lists and centered titles
+// stay as they are.
+const WRAPPED_LINE_LENGTH = 60;
+const LIST_ITEM = /^(?:[-*•]|\d+[.)]|\(?[a-z0-9]{1,3}\))\s/i;
+const indentOf = (line) => line.length - line.trimStart().length;
+const unwrapLicense = (text) => {
+  const lines = [];
+  let previous = '';
+  for (const line of text.split(/\r?\n/)) {
+    const continues = previous.trimEnd().length >= WRAPPED_LINE_LENGTH
+      && line.trim() !== ''
+      && indentOf(line) <= indentOf(previous)
+      && !LIST_ITEM.test(line.trimStart());
+    if (continues) {
+      lines[lines.length - 1] = `${lines[lines.length - 1].trimEnd()} ${line.trimStart()}`;
+    } else {
+      lines.push(line);
+    }
+    previous = line;
+  }
+  return lines.join('\n');
+};
+
 const licenseCache = new Map();
 const loadLicense = (pkg) => {
   if (!licenseCache.has(pkg.name)) {
@@ -174,7 +200,7 @@ const loadLicense = (pkg) => {
       for (const source of licenseSources(pkg)) {
         try {
           const response = await fetch(source.raw);
-          if (response.ok) return { ...source, text: (await response.text()).trim() };
+          if (response.ok) return { ...source, text: unwrapLicense((await response.text()).replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd()) };
         } catch {
           // Try the next source.
         }
