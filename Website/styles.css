@@ -474,7 +474,32 @@ code {
 }
 
 .modal-label + .url-field,
-.modal-label + .keywords {
+.modal-label + .keywords,
+.modal-label + .license-text {
+  margin-top: 0.5rem;
+}
+
+.license-text {
+  max-height: 18rem;
+  margin-bottom: 0;
+  padding: 0.875rem 1rem;
+  overflow: auto;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--field);
+  color: var(--text);
+  font-family: 'Lucida Console', 'Courier New', monospace;
+  font-size: 0.8em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license-text:focus-visible {
+  outline-offset: 0;
+}
+
+.license-text + .small-note {
   margin-top: 0.5rem;
 }
 

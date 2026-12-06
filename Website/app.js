@@ -22,7 +22,8 @@ const PACKAGES = {
       {{~ end ~}}
     ],
     license: "{{ package.License }}",
-    licensesUrl: "{{ package.LicensesUrl }}",
+    licenseUrl: "{{ package.LicenseUrl }}",
+    zipUrl: "{{ package.ZipUrl }}",
   },
 {{~ end ~}}
 };
@@ -134,9 +135,76 @@ const info = {
   author: $('packageInfoAuthor'),
   dependencies: $('packageInfoDependencies'),
   keywords: $('packageInfoKeywords'),
-  license: $('packageInfoLicense'),
+  licenseText: $('packageInfoLicenseText'),
+  licenseLink: $('packageInfoLicenseLink'),
 };
 const toggleBlock = (id, show) => $(id).classList.toggle('hidden', !show);
+
+// ---------- License text ----------
+// The license is read from the package's GitHub repo: the LICENSE file at the tag of the
+// release the listing serves, then the default branch, then the manifest's licensesUrl.
+// raw.githubusercontent.com allows cross-origin reads, so the page can fetch it directly.
+
+const GITHUB_FILE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:raw|blob)\/(.+)$/;
+const GITHUB_RELEASE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//;
+
+const licenseSources = (pkg) => {
+  const sources = [];
+  const release = pkg.zipUrl.match(GITHUB_RELEASE);
+  if (release) {
+    const [, repo, tag] = release;
+    sources.push(
+      { raw: `https://raw.githubusercontent.com/${repo}/${tag}/LICENSE`, page: `https://github.com/${repo}/blob/${tag}/LICENSE` },
+      { raw: `https://raw.githubusercontent.com/${repo}/HEAD/LICENSE`, page: `https://github.com/${repo}/blob/HEAD/LICENSE` },
+    );
+  }
+  if (pkg.licenseUrl) {
+    const file = pkg.licenseUrl.match(GITHUB_FILE);
+    sources.push(file
+      ? { raw: `https://raw.githubusercontent.com/${file[1]}/${file[2]}`, page: `https://github.com/${file[1]}/blob/${file[2]}` }
+      : { raw: pkg.licenseUrl, page: pkg.licenseUrl });
+  }
+  return sources;
+};
+
+const licenseCache = new Map();
+const loadLicense = (pkg) => {
+  if (!licenseCache.has(pkg.name)) {
+    licenseCache.set(pkg.name, (async () => {
+      for (const source of licenseSources(pkg)) {
+        try {
+          const response = await fetch(source.raw);
+          if (response.ok) return { ...source, text: (await response.text()).trim() };
+        } catch {
+          // Try the next source.
+        }
+      }
+      licenseCache.delete(pkg.name); // Allow a retry the next time the dialog opens.
+      return null;
+    })());
+  }
+  return licenseCache.get(pkg.name);
+};
+
+let shownPackageId = null;
+const showLicense = async (pkg) => {
+  const sources = licenseSources(pkg);
+  toggleBlock('packageInfoLicenseBlock', sources.length > 0);
+  if (sources.length === 0) return;
+
+  info.licenseText.textContent = 'Loading license…';
+  info.licenseText.scrollTop = 0;
+  info.licenseLink.href = sources[0].page;
+
+  const license = await loadLicense(pkg);
+  if (shownPackageId !== pkg.name) return; // Another package was opened meanwhile.
+  if (license) {
+    info.licenseText.textContent = license.text;
+    info.licenseLink.href = license.page;
+  } else {
+    info.licenseText.textContent = "Couldn't load the license text. Use the link below to read it on GitHub.";
+  }
+};
 
 document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
   button.addEventListener('click', () => {
@@ -178,13 +246,8 @@ document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
       return badge;
     }));
 
-    toggleBlock('packageInfoLicenseBlock', !!(pkg.license || pkg.licensesUrl));
-    info.license.textContent = pkg.license || 'See License';
-    if (pkg.licensesUrl) {
-      info.license.href = pkg.licensesUrl;
-    } else {
-      info.license.removeAttribute('href');
-    }
+    shownPackageId = packageId;
+    showLicense(pkg);
 
     openDialog(infoDialog);
     infoDialog.scrollTop = 0;
