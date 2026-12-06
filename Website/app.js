@@ -22,7 +22,8 @@ const PACKAGES = {
       {{~ end ~}}
     ],
     license: "{{ package.License }}",
-    licensesUrl: "{{ package.LicensesUrl }}",
+    licenseUrl: "{{ package.LicenseUrl }}",
+    zipUrl: "{{ package.ZipUrl }}",
   },
 {{~ end ~}}
 };
@@ -58,7 +59,7 @@ document.querySelectorAll('dialog').forEach((dialog) => {
 
 const helpDialog = $('addListingToVccHelp');
 $('urlBarHelp').addEventListener('click', () => openDialog(helpDialog));
-$('packageInfoListingHelp').addEventListener('click', () => openDialog(helpDialog));
+
 // ---------- Add to VCC / ALCOM prompt ----------
 // Shown by the "Add to VCC" / "Add to ALCOM" buttons and by the ?addVPM / ?addALCOM deep links.
 // Discord embed buttons only allow https links, so the embed points at
@@ -97,9 +98,14 @@ if (deepLinkKeys.length > 0) {
 
 // ---------- Copy buttons ----------
 
+// A "Copied!" note pops up above the button. The button itself stays the same, so its
+// width doesn't change and the URL field next to it doesn't shift.
 document.querySelectorAll('.copy-button').forEach((button) => {
-  const label = button.querySelector('span');
-  const original = label.textContent;
+  const note = document.createElement('span');
+  note.className = 'copy-note';
+  note.setAttribute('role', 'status');
+  button.append(note);
+
   let timer;
   button.addEventListener('click', async () => {
     const field = $(button.dataset.copyTarget);
@@ -109,13 +115,10 @@ document.querySelectorAll('.copy-button').forEach((button) => {
     } catch {
       document.execCommand('copy');
     }
-    button.classList.add('is-copied');
-    label.textContent = 'Copied!';
+    note.textContent = 'Copied!';
+    note.classList.add('is-visible');
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      button.classList.remove('is-copied');
-      label.textContent = original;
-    }, 1200);
+    timer = setTimeout(() => note.classList.remove('is-visible'), 1200);
   });
 });
 
@@ -149,11 +152,114 @@ const info = {
   author: $('packageInfoAuthor'),
   dependencies: $('packageInfoDependencies'),
   keywords: $('packageInfoKeywords'),
-  license: $('packageInfoLicense'),
+  licenseText: $('packageInfoLicenseText'),
+  licenseLink: $('packageInfoLicenseLink'),
 };
 const toggleBlock = (id, show) => $(id).classList.toggle('hidden', !show);
 
+// ---------- License text ----------
+// The license is read from the package's GitHub repo: the LICENSE file at the tag of the
+// release the listing serves, then the default branch, then the manifest's licensesUrl.
+// raw.githubusercontent.com allows cross-origin reads, so the page can fetch it directly.
+
+const GITHUB_FILE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:raw|blob)\/(.+)$/;
+const GITHUB_RELEASE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\//;
+
+const licenseSources = (pkg) => {
+  const sources = [];
+  const release = pkg.zipUrl.match(GITHUB_RELEASE);
+  if (release) {
+    const [, repo, tag] = release;
+    sources.push(
+      { raw: `https://raw.githubusercontent.com/${repo}/${tag}/LICENSE`, page: `https://github.com/${repo}/blob/${tag}/LICENSE` },
+      { raw: `https://raw.githubusercontent.com/${repo}/HEAD/LICENSE`, page: `https://github.com/${repo}/blob/HEAD/LICENSE` },
+    );
+  }
+  if (pkg.licenseUrl) {
+    const file = pkg.licenseUrl.match(GITHUB_FILE);
+    sources.push(file
+      ? { raw: `https://raw.githubusercontent.com/${file[1]}/${file[2]}`, page: `https://github.com/${file[1]}/blob/${file[2]}` }
+      : { raw: pkg.licenseUrl, page: pkg.licenseUrl });
+  }
+  return sources;
+};
+
+// License files are hard-wrapped at ~80 columns, which leaves short orphan lines whenever
+// the box is narrower. Join wrapped lines back into paragraphs so they wrap at the box width.
+// A line counts as wrapped when it is long and the next line continues the same paragraph:
+// not blank, not a list item and not indented further. Headings, lists and centered titles
+// stay as they are.
+const WRAPPED_LINE_LENGTH = 60;
+const LIST_ITEM = /^(?:[-*•]|\d+[.)]|\(?[a-z0-9]{1,3}\))\s/i;
+const indentOf = (line) => line.length - line.trimStart().length;
+const unwrapLicense = (text) => {
+  const lines = [];
+  let previous = '';
+  for (const line of text.split(/\r?\n/)) {
+    const continues = previous.trimEnd().length >= WRAPPED_LINE_LENGTH
+      && line.trim() !== ''
+      && indentOf(line) <= indentOf(previous)
+      && !LIST_ITEM.test(line.trimStart());
+    if (continues) {
+      lines[lines.length - 1] = `${lines[lines.length - 1].trimEnd()} ${line.trimStart()}`;
+    } else {
+      lines.push(line);
+    }
+    previous = line;
+  }
+  return lines.join('\n');
+};
+
+const licenseCache = new Map();
+const loadLicense = (pkg) => {
+  if (!licenseCache.has(pkg.name)) {
+    licenseCache.set(pkg.name, (async () => {
+      for (const source of licenseSources(pkg)) {
+        try {
+          const response = await fetch(source.raw);
+          if (response.ok) return { ...source, text: unwrapLicense((await response.text()).replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd()) };
+        } catch {
+          // Try the next source.
+        }
+      }
+      licenseCache.delete(pkg.name); // Allow a retry the next time the dialog opens.
+      return null;
+    })());
+  }
+  return licenseCache.get(pkg.name);
+};
+
+let shownPackageId = null;
+const showLicense = async (pkg) => {
+  const sources = licenseSources(pkg);
+  toggleBlock('packageInfoLicenseBlock', sources.length > 0);
+  if (sources.length === 0) return;
+
+  info.licenseText.textContent = 'Loading license…';
+  info.licenseText.scrollTop = 0;
+  info.licenseLink.href = sources[0].page;
+
+  const license = await loadLicense(pkg);
+  if (shownPackageId !== pkg.name) return; // Another package was opened meanwhile.
+  if (license) {
+    info.licenseText.textContent = license.text;
+    info.licenseLink.href = license.page;
+  } else {
+    info.licenseText.textContent = "Couldn't load the license text. Use the link below to read it on GitHub.";
+  }
+};
+
 document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
+  // Start loading the license as soon as the button is pointed at or focused,
+  // so the text is usually there by the time the dialog opens.
+  const preload = () => {
+    const pkg = PACKAGES[button.dataset.packageId];
+    if (pkg && licenseSources(pkg).length > 0) loadLicense(pkg);
+  };
+  button.addEventListener('pointerenter', preload);
+  button.addEventListener('pointerdown', preload);
+  button.addEventListener('focus', preload);
+
   button.addEventListener('click', () => {
     const packageId = button.dataset.packageId;
     const pkg = PACKAGES[packageId];
@@ -193,13 +299,8 @@ document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
       return badge;
     }));
 
-    toggleBlock('packageInfoLicenseBlock', !!(pkg.license || pkg.licensesUrl));
-    info.license.textContent = pkg.license || 'See License';
-    if (pkg.licensesUrl) {
-      info.license.href = pkg.licensesUrl;
-    } else {
-      info.license.removeAttribute('href');
-    }
+    shownPackageId = packageId;
+    showLicense(pkg);
 
     openDialog(infoDialog);
     infoDialog.scrollTop = 0;

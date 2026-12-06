@@ -239,13 +239,42 @@ code {
   margin: 0;
 }
 
-.btn.is-copied {
-  background-color: var(--accent);
-  color: var(--accent-ink);
+/* "Copied!" note that pops up above a copy button. */
+.copy-button {
+  position: relative;
 }
 
-.btn.is-copied svg {
-  fill: var(--accent-ink);
+.copy-note {
+  position: absolute;
+  bottom: calc(100% + 0.625rem);
+  left: 50%;
+  padding: 0.3rem 0.625rem;
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 0.25rem);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.copy-note::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 0.3rem solid transparent;
+  border-top-color: var(--accent);
+  transform: translateX(-50%);
+}
+
+.copy-note.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* ---------- URL field ---------- */
@@ -334,6 +363,7 @@ code {
 .package-list {
   list-style: none;
   padding: 0;
+  container-type: inline-size;
 }
 
 .package {
@@ -380,7 +410,20 @@ code {
 .package-actions {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+/* When the list is too narrow for text and buttons side by side, the buttons move to
+   their own row below the text. This follows the list's own width, so it covers phones,
+   unfolded and half-folded foldables, tablets and narrow windows alike. The desktop
+   list is about 47.6rem wide and keeps the side-by-side row. */
+@container (max-width: 46.5rem) {
+  .package {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
 }
 
 .badge {
@@ -474,7 +517,33 @@ code {
 }
 
 .modal-label + .url-field,
-.modal-label + .keywords {
+.modal-label + .keywords,
+.modal-label + .license-text {
+  margin-top: 0.5rem;
+}
+
+/* A fixed height, so the dialog doesn't grow when the text arrives after opening. */
+.license-text {
+  height: 18rem;
+  margin-bottom: 0;
+  padding: 0.875rem 1rem;
+  overflow: auto;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--field);
+  color: var(--text);
+  font-family: 'Lucida Console', 'Courier New', monospace;
+  font-size: 0.8em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license-text:focus-visible {
+  outline-offset: 0;
+}
+
+.license-text + .small-note {
   margin-top: 0.5rem;
 }
 
@@ -518,12 +587,6 @@ code {
   .packages {
     padding: 1.75rem 1rem;
     border-radius: 1.5rem;
-  }
-
-  .package {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
   }
 
   .modal {
