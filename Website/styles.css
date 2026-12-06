@@ -479,8 +479,9 @@ code {
   margin-top: 0.5rem;
 }
 
+/* A fixed height, so the dialog doesn't grow when the text arrives after opening. */
 .license-text {
-  max-height: 18rem;
+  height: 18rem;
   margin-bottom: 0;
   padding: 0.875rem 1rem;
   overflow: auto;
