@@ -52,13 +52,17 @@ document.querySelectorAll('dialog').forEach((dialog) => {
 const helpDialog = $('addListingToVccHelp');
 $('urlBarHelp').addEventListener('click', () => openDialog(helpDialog));
 $('packageInfoListingHelp').addEventListener('click', () => openDialog(helpDialog));
-$('vccAddRepoButton').addEventListener('click', addToVcc);
-
-// ---------- ?addVPM deep link ----------
+// ---------- Add to VCC prompt ----------
+// Shown by the main "Add to VCC" button and by the ?addVPM deep link.
 // Discord embed buttons only allow https links, so the embed points at
 // https://repo.buddyworks.wtf/?addVPM and the page forwards to vcc:// itself.
 
 const promptDialog = $('addToVccPrompt');
+const promptAddToVcc = () => {
+  openDialog(promptDialog);
+  addToVcc();
+};
+$('vccAddRepoButton').addEventListener('click', promptAddToVcc);
 $('addToVccPromptButton').addEventListener('click', addToVcc);
 $('addToVccPromptHelp').addEventListener('click', () => {
   promptDialog.close();
@@ -73,8 +77,7 @@ if (addKeys.length > 0) {
   const query = params.toString();
   history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
 
-  openDialog(promptDialog);
-  addToVcc();
+  promptAddToVcc();
 }
 
 // ---------- Copy buttons ----------
