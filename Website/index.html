@@ -106,16 +106,16 @@
             <code class="package-id">{{ package.Name }}</code>
           </div>
           <div class="package-actions">
-            <button type="button" class="btn btn-small rowPackageInfoButton" data-package-id="{{ package.Name }}">
-              <svg aria-hidden="true"><use href="#i-info"/></svg>
-              <span>Info</span>
-            </button>
             {{~ if gumroad[package.Name] ~}}
             <a class="btn btn-small" href="{{ gumroad[package.Name] }}" target="_blank" rel="noopener" title="Get {{ package.DisplayName }} on Gumroad">
               <svg aria-hidden="true"><use href="#i-gumroad"/></svg>
               <span>Gumroad</span>
             </a>
             {{~ end ~}}
+            <button type="button" class="btn btn-small rowPackageInfoButton" data-package-id="{{ package.Name }}">
+              <svg aria-hidden="true"><use href="#i-info"/></svg>
+              <span>Info</span>
+            </button>
             <a class="btn btn-small btn-icon" href="{{ package.ZipUrl }}" title="Download .zip" aria-label="Download {{ package.DisplayName }} as .zip">
               <svg aria-hidden="true"><use href="#i-download"/></svg>
             </a>
