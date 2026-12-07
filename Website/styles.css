@@ -508,6 +508,13 @@ code {
   scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
+/* Chrome lets a scrollable box take focus, for example when a dialog opens from a
+   ?package= link or when you click into it. The dashed frame already marks the dialog,
+   so the scroll area gets no focus outline of its own. */
+.modal-body:focus {
+  outline: none;
+}
+
 .modal::backdrop {
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(4px);
