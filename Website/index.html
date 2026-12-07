@@ -85,8 +85,8 @@
       </label>
 
       {{~
-        # Store and docs pages, keyed by package id. A package without an entry,
-        # or without one of the two links, gets no button for it.
+        # Store and docs pages, keyed by package id. They show as buttons in the
+        # package's info dialog. A package without one of the links gets no button for it.
         links = {
           "wtf.buddyworks.posesextension": {
             gumroad: "https://buddyworks.gumroad.com/l/bwpe",
@@ -122,6 +122,8 @@
         <li class="package"
             data-package-id="{{ package.Name | html.escape }}"
             data-version="{{ package.Version | html.escape }}"
+            {{- if link && link.gumroad }} data-gumroad="{{ link.gumroad }}"{{ end }}
+            {{- if link && link.docs }} data-docs="{{ link.docs }}"{{ end }}
             data-search="{{ package.DisplayName | html.escape }} {{ package.Name | html.escape }} {{ package.Description | html.escape }}{{ if package.Keywords }} {{ package.Keywords | array.join ' ' | html.escape }}{{ end }}">
           <div class="package-text">
             <div class="package-title">
@@ -132,18 +134,6 @@
             <code class="package-id">{{ package.Name | html.escape }}</code>
           </div>
           <div class="package-actions">
-            {{~ if link && link.gumroad ~}}
-            <a class="btn btn-small" data-link="gumroad" href="{{ link.gumroad }}" target="_blank" rel="noopener" title="Get {{ package.DisplayName | html.escape }} on Gumroad">
-              <svg aria-hidden="true"><use href="#i-gumroad"/></svg>
-              <span>Gumroad</span>
-            </a>
-            {{~ end ~}}
-            {{~ if link && link.docs ~}}
-            <a class="btn btn-small" data-link="docs" href="{{ link.docs }}" target="_blank" rel="noopener" title="{{ package.DisplayName | html.escape }} documentation">
-              <svg aria-hidden="true"><use href="#i-docs"/></svg>
-              <span>Docs</span>
-            </a>
-            {{~ end ~}}
             <button type="button" class="btn btn-small rowPackageInfoButton" data-package-id="{{ package.Name | html.escape }}">
               <svg aria-hidden="true"><use href="#i-info"/></svg>
               <span>Info</span>

@@ -380,8 +380,8 @@ const openPackage = async (id) => {
   info.unity.textContent = unity;
   info.unity.classList.toggle('hidden', !unity);
 
-  setLinkButton(info.gumroad, row.querySelector('[data-link="gumroad"]')?.href);
-  setLinkButton(info.docs, row.querySelector('[data-link="docs"]')?.href);
+  setLinkButton(info.gumroad, row.dataset.gumroad);
+  setLinkButton(info.docs, row.dataset.docs);
   setLinkButton(info.zip, pkg.zipUrl);
   info.share.dataset.copyText = shareUrl(pkg.id);
 
