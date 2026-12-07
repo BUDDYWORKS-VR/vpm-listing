@@ -1,35 +1,29 @@
-const LISTING_URL = "{{ listingInfo.Url }}";
-
-const PACKAGES = {
-{{~ for package in packages ~}}
-  "{{ package.Name }}": {
-    name: "{{ package.Name }}",
-    displayName: "{{ if package.DisplayName; package.DisplayName; end; }}",
-    description: "{{ if package.Description; package.Description; end; }}",
-    version: "{{ package.Version }}",
-    author: {
-      name: "{{ if package.Author.Name; package.Author.Name; end; }}",
-      url: "{{ if package.Author.Url; package.Author.Url; end; }}",
-    },
-    dependencies: {
-      {{~ for dependency in package.Dependencies ~}}
-        "{{ dependency.Name }}": "{{ dependency.Version }}",
-      {{~ end ~}}
-    },
-    keywords: [
-      {{~ for keyword in package.Keywords ~}}
-        "{{ keyword }}",
-      {{~ end ~}}
-    ],
-    license: "{{ package.License }}",
-    licenseUrl: "{{ package.LicenseUrl }}",
-    zipUrl: "{{ package.ZipUrl }}",
-  },
-{{~ end ~}}
-};
+// The build passes this file through the same template engine as index.html, but it uses
+// no template tags. Package data comes from the rendered page and from the index.json that
+// is published next to it, so no package text ends up inside JavaScript source.
 
 const $ = (id) => document.getElementById(id);
+const LISTING_URL = $('vccUrlField').value;
 const addToVcc = () => window.location.assign(`vcc://vpm/addRepo?url=${encodeURIComponent(LISTING_URL)}`);
+
+// ---------- Query parameters ----------
+// Names are matched case-insensitively, so ?addVPM, ?addvpm and ?Package all work.
+
+const getParam = (name) => {
+  for (const [key, value] of new URLSearchParams(window.location.search)) {
+    if (key.toLowerCase() === name) return value;
+  }
+  return null;
+};
+
+// Changes the address bar without adding a history entry. A null value removes the parameter.
+const setParam = (name, value) => {
+  const params = new URLSearchParams(window.location.search);
+  [...params.keys()].filter((key) => key.toLowerCase() === name).forEach((key) => params.delete(key));
+  if (value !== null) params.set(name, value);
+  const query = params.toString();
+  history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+};
 
 // ---------- Dialogs ----------
 
@@ -52,6 +46,7 @@ document.querySelectorAll('dialog').forEach((dialog) => {
 
 const helpDialog = $('addListingToVccHelp');
 $('urlBarHelp').addEventListener('click', () => openDialog(helpDialog));
+
 // ---------- Add to VCC prompt ----------
 // Shown by the main "Add to VCC" button and by the ?addVPM deep link.
 // Discord embed buttons only allow https links, so the embed points at
@@ -69,21 +64,11 @@ $('addToVccPromptHelp').addEventListener('click', () => {
   openDialog(helpDialog);
 });
 
-const params = new URLSearchParams(window.location.search);
-const addKeys = [...params.keys()].filter((key) => key.toLowerCase() === 'addvpm');
-if (addKeys.length > 0) {
-  // Drop the parameter so a reload doesn't trigger VCC again.
-  addKeys.forEach((key) => params.delete(key));
-  const query = params.toString();
-  history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
-
-  promptAddToVcc();
-}
-
 // ---------- Copy buttons ----------
 
 // A "Copied!" note pops up above the button. The button itself stays the same, so its
 // width doesn't change and the URL field next to it doesn't shift.
+// The text comes from the input named by data-copy-target, or from data-copy-text.
 document.querySelectorAll('.copy-button').forEach((button) => {
   const note = document.createElement('span');
   note.className = 'copy-note';
@@ -92,12 +77,14 @@ document.querySelectorAll('.copy-button').forEach((button) => {
 
   let timer;
   button.addEventListener('click', async () => {
-    const field = $(button.dataset.copyTarget);
-    field.select();
+    const field = button.dataset.copyTarget ? $(button.dataset.copyTarget) : null;
+    const text = field ? field.value : button.dataset.copyText;
+    if (!text) return;
+    field?.select();
     try {
-      await navigator.clipboard.writeText(field.value);
+      await navigator.clipboard.writeText(text);
     } catch {
-      document.execCommand('copy');
+      if (field) document.execCommand('copy');
     }
     note.textContent = 'Copied!';
     note.classList.add('is-visible');
@@ -107,39 +94,110 @@ document.querySelectorAll('.copy-button').forEach((button) => {
 });
 
 // ---------- Search ----------
+// Each row carries its name, id, description and keywords in data-search.
+// Every word of the query has to appear somewhere in that text.
 
 const searchInput = $('searchInput');
 const searchEmpty = $('searchEmpty');
 const packageRows = [...document.querySelectorAll('#packageList .package')];
+const rowsById = new Map(packageRows.map((row) => [row.dataset.packageId.toLowerCase(), row]));
+const findRow = (id) => rowsById.get(String(id).toLowerCase());
 
-searchInput.addEventListener('input', () => {
-  const query = searchInput.value.trim().toLowerCase();
+const filterPackages = () => {
+  const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   let visible = 0;
   packageRows.forEach((row) => {
-    const match = query === ''
-      || row.dataset.packageName?.toLowerCase().includes(query)
-      || row.dataset.packageId?.toLowerCase().includes(query);
+    const text = (row.dataset.search ?? '').toLowerCase();
+    const match = terms.every((term) => text.includes(term));
     row.classList.toggle('hidden', !match);
     if (match) visible++;
   });
   searchEmpty.classList.toggle('hidden', visible > 0);
+};
+searchInput.addEventListener('input', filterPackages);
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && searchInput.value) {
+    e.preventDefault();
+    searchInput.value = '';
+    filterPackages();
+  }
 });
 
-// ---------- Package info ----------
+// "/" jumps to the search box, unless you're typing somewhere or a dialog is open.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  const target = e.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  searchInput.focus();
+  searchInput.select();
+});
 
-const infoDialog = $('packageInfoModal');
-const info = {
-  name: $('packageInfoName'),
-  id: $('packageInfoId'),
-  version: $('packageInfoVersion'),
-  description: $('packageInfoDescription'),
-  author: $('packageInfoAuthor'),
-  dependencies: $('packageInfoDependencies'),
-  keywords: $('packageInfoKeywords'),
-  licenseText: $('packageInfoLicenseText'),
-  licenseLink: $('packageInfoLicenseLink'),
+// ---------- Listing data ----------
+// index.json holds every version of every package. The page uses it for the details in
+// the info dialog: author, dependencies, Unity version, the version list and the license.
+
+const listing = fetch('index.json', { cache: 'no-cache' })
+  .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+  .then((data) => data.packages ?? {})
+  .catch((error) => {
+    console.error("Couldn't load index.json:", error);
+    return null;
+  });
+
+// VPM versions are semantic versions: 1.2.3, 1.2.3-beta.1, 1.2.3+build.
+const parseVersion = (version) => {
+  const text = String(version).split('+')[0];
+  const dash = text.indexOf('-');
+  return {
+    core: (dash < 0 ? text : text.slice(0, dash)).split('.').map((part) => parseInt(part, 10) || 0),
+    pre: dash < 0 ? [] : text.slice(dash + 1).split('.'),
+  };
 };
-const toggleBlock = (id, show) => $(id).classList.toggle('hidden', !show);
+const compareVersions = (a, b) => {
+  const x = parseVersion(a);
+  const y = parseVersion(b);
+  for (let i = 0; i < 3; i++) {
+    const diff = (x.core[i] ?? 0) - (y.core[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  // A release sorts above its pre-releases.
+  if (x.pre.length === 0 || y.pre.length === 0) return y.pre.length - x.pre.length;
+  for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i];
+    const q = y.pre[i];
+    if (p === q) continue;
+    const pNum = /^\d+$/.test(p);
+    const qNum = /^\d+$/.test(q);
+    if (pNum && qNum) return Number(p) - Number(q);
+    if (pNum !== qNum) return pNum ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return x.pre.length - y.pre.length;
+};
+
+// Everything the dialog shows for one package. The row supplies what the page already
+// rendered; index.json adds the rest when it loaded.
+const packageDetails = async (id) => {
+  const row = findRow(id);
+  if (!row) return null;
+  const packages = await listing;
+  const entry = packages?.[row.dataset.packageId];
+  const versions = entry ? Object.values(entry.versions).sort((a, b) => compareVersions(b.version, a.version)) : [];
+  const manifest = entry?.versions[row.dataset.version] ?? versions[0] ?? null;
+  return {
+    id: row.dataset.packageId,
+    row,
+    version: row.dataset.version,
+    zipUrl: row.querySelector('[data-link="zip"]')?.href ?? manifest?.url ?? '',
+    licenseUrl: manifest?.licensesUrl ?? '',
+    manifest,
+    versions,
+    loaded: packages !== null,
+  };
+};
 
 // ---------- License text ----------
 // The license is read from the package's GitHub repo: the LICENSE file at the tag of the
@@ -196,8 +254,8 @@ const unwrapLicense = (text) => {
 
 const licenseCache = new Map();
 const loadLicense = (pkg) => {
-  if (!licenseCache.has(pkg.name)) {
-    licenseCache.set(pkg.name, (async () => {
+  if (!licenseCache.has(pkg.id)) {
+    licenseCache.set(pkg.id, (async () => {
       for (const source of licenseSources(pkg)) {
         try {
           const response = await fetch(source.raw);
@@ -206,12 +264,47 @@ const loadLicense = (pkg) => {
           // Try the next source.
         }
       }
-      licenseCache.delete(pkg.name); // Allow a retry the next time the dialog opens.
+      licenseCache.delete(pkg.id); // Allow a retry the next time the dialog opens.
       return null;
     })());
   }
-  return licenseCache.get(pkg.name);
+  return licenseCache.get(pkg.id);
 };
+
+// ---------- Package info ----------
+
+const infoDialog = $('packageInfoModal');
+const info = {
+  name: $('packageInfoName'),
+  id: $('packageInfoId'),
+  version: $('packageInfoVersion'),
+  unity: $('packageInfoUnity'),
+  description: $('packageInfoDescription'),
+  gumroad: $('packageInfoGumroad'),
+  docs: $('packageInfoDocs'),
+  zip: $('packageInfoZip'),
+  share: $('packageInfoShare'),
+  author: $('packageInfoAuthor'),
+  dependencies: $('packageInfoDependencies'),
+  keywords: $('packageInfoKeywords'),
+  versions: $('packageInfoVersions'),
+  licenseText: $('packageInfoLicenseText'),
+  licenseLink: $('packageInfoLicenseLink'),
+};
+const toggleBlock = (id, show) => $(id).classList.toggle('hidden', !show);
+
+// Shows a link button with the given address, or hides it when there is none.
+const setLinkButton = (link, href) => {
+  link.parentElement.classList.toggle('hidden', !href);
+  if (href) link.href = href;
+};
+
+const unityLabel = (manifest) => {
+  if (!manifest?.unity) return '';
+  return `Unity ${manifest.unity}${manifest.unityRelease ? `.${manifest.unityRelease}` : ''}+`;
+};
+
+const shareUrl = (id) => `${window.location.origin}${window.location.pathname}?package=${encodeURIComponent(id)}`;
 
 let shownPackageId = null;
 const showLicense = async (pkg) => {
@@ -224,7 +317,7 @@ const showLicense = async (pkg) => {
   info.licenseLink.href = sources[0].page;
 
   const license = await loadLicense(pkg);
-  if (shownPackageId !== pkg.name) return; // Another package was opened meanwhile.
+  if (shownPackageId !== pkg.id) return; // Another package was opened meanwhile.
   if (license) {
     info.licenseText.textContent = license.text;
     info.licenseLink.href = license.page;
@@ -233,60 +326,137 @@ const showLicense = async (pkg) => {
   }
 };
 
+const renderVersions = (pkg) => {
+  info.versions.replaceChildren(...pkg.versions.map((manifest) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'version-name';
+    name.textContent = `v${manifest.version}`;
+    li.append(name);
+
+    if (manifest.version === pkg.version) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'Latest';
+      li.append(badge);
+    }
+
+    const unity = unityLabel(manifest);
+    if (unity) {
+      const badge = document.createElement('span');
+      badge.className = 'badge badge-muted';
+      badge.textContent = unity;
+      li.append(badge);
+    }
+
+    if (manifest.url) {
+      const link = document.createElement('a');
+      link.className = 'btn btn-small btn-icon';
+      link.href = manifest.url;
+      link.title = 'Download .zip';
+      link.setAttribute('aria-label', `Download v${manifest.version} as .zip`);
+      link.innerHTML = '<svg aria-hidden="true"><use href="#i-download"/></svg>';
+      li.append(link);
+    }
+    return li;
+  }));
+  info.versions.scrollTop = 0;
+};
+
+const openPackage = async (id) => {
+  const row = findRow(id);
+  if (!row) return false;
+  shownPackageId = row.dataset.packageId;
+  const pkg = await packageDetails(id);
+  if (shownPackageId !== pkg.id) return true; // Another package was opened meanwhile.
+  const { manifest } = pkg;
+
+  info.name.textContent = row.querySelector('.package-name').textContent;
+  info.id.textContent = pkg.id;
+  info.version.textContent = `v${pkg.version}`;
+  info.description.textContent = row.querySelector('.package-description').textContent;
+
+  const unity = unityLabel(manifest);
+  info.unity.textContent = unity;
+  info.unity.classList.toggle('hidden', !unity);
+
+  setLinkButton(info.gumroad, row.querySelector('[data-link="gumroad"]')?.href);
+  setLinkButton(info.docs, row.querySelector('[data-link="docs"]')?.href);
+  setLinkButton(info.zip, pkg.zipUrl);
+  info.share.dataset.copyText = shareUrl(pkg.id);
+
+  const author = typeof manifest?.author === 'string' ? { name: manifest.author } : (manifest?.author ?? {});
+  toggleBlock('packageInfoAuthorBlock', !!author.name);
+  info.author.textContent = author.name ?? '';
+  if (author.url) {
+    info.author.href = author.url;
+  } else {
+    info.author.removeAttribute('href');
+  }
+
+  const deps = Object.entries(manifest?.vpmDependencies ?? {});
+  toggleBlock('packageInfoDependenciesBlock', deps.length > 0);
+  info.dependencies.replaceChildren(...deps.map(([name, range]) => {
+    const li = document.createElement('li');
+    const code = document.createElement('code');
+    code.textContent = name;
+    const version = document.createElement('span');
+    version.className = 'dep-range';
+    version.textContent = range;
+    li.append(code, ' ', version);
+    return li;
+  }));
+
+  const keywords = manifest?.keywords ?? [];
+  toggleBlock('packageInfoKeywordsBlock', keywords.length > 0);
+  info.keywords.replaceChildren(...keywords.map((keyword) => {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = keyword;
+    return badge;
+  }));
+
+  toggleBlock('packageInfoVersionsBlock', pkg.versions.length > 0);
+  renderVersions(pkg);
+
+  showLicense(pkg);
+
+  setParam('package', pkg.id);
+  openDialog(infoDialog);
+  infoDialog.scrollTop = 0;
+  return true;
+};
+
+// Closing the dialog takes ?package= back out of the address bar.
+infoDialog.addEventListener('close', () => {
+  shownPackageId = null;
+  setParam('package', null);
+});
+
 document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
   // Start loading the license as soon as the button is pointed at or focused,
   // so the text is usually there by the time the dialog opens.
-  const preload = () => {
-    const pkg = PACKAGES[button.dataset.packageId];
+  const preload = async () => {
+    const pkg = await packageDetails(button.dataset.packageId);
     if (pkg && licenseSources(pkg).length > 0) loadLicense(pkg);
   };
   button.addEventListener('pointerenter', preload);
   button.addEventListener('pointerdown', preload);
   button.addEventListener('focus', preload);
 
-  button.addEventListener('click', () => {
-    const packageId = button.dataset.packageId;
-    const pkg = PACKAGES[packageId];
-    if (!pkg) {
-      console.error(`Did not find package ${packageId}. Packages available:`, PACKAGES);
-      return;
-    }
-
-    info.name.textContent = pkg.displayName || pkg.name;
-    info.id.textContent = packageId;
-    info.version.textContent = `v${pkg.version}`;
-    info.description.textContent = pkg.description;
-
-    toggleBlock('packageInfoAuthorBlock', !!pkg.author.name);
-    info.author.textContent = pkg.author.name;
-    if (pkg.author.url) {
-      info.author.href = pkg.author.url;
-    } else {
-      info.author.removeAttribute('href');
-    }
-
-    const deps = Object.entries(pkg.dependencies);
-    toggleBlock('packageInfoDependenciesBlock', deps.length > 0);
-    info.dependencies.replaceChildren(...deps.map(([name, version]) => {
-      const li = document.createElement('li');
-      const code = document.createElement('code');
-      code.textContent = name;
-      li.append(code, ` @ v${version}`);
-      return li;
-    }));
-
-    toggleBlock('packageInfoKeywordsBlock', pkg.keywords.length > 0);
-    info.keywords.replaceChildren(...pkg.keywords.map((keyword) => {
-      const badge = document.createElement('span');
-      badge.className = 'badge';
-      badge.textContent = keyword;
-      return badge;
-    }));
-
-    shownPackageId = packageId;
-    showLicense(pkg);
-
-    openDialog(infoDialog);
-    infoDialog.scrollTop = 0;
-  });
+  button.addEventListener('click', () => openPackage(button.dataset.packageId));
 });
+
+// ---------- Deep links ----------
+// ?addVPM opens the Add to VCC prompt. ?package=<id> opens that package's info dialog.
+
+if (getParam('addvpm') !== null) {
+  // Drop the parameter so a reload doesn't trigger VCC again.
+  setParam('addvpm', null);
+  setParam('package', null);
+  promptAddToVcc();
+} else {
+  const linked = getParam('package');
+  if (linked !== null && !findRow(linked)) setParam('package', null);
+  else if (linked !== null) openPackage(linked);
+}

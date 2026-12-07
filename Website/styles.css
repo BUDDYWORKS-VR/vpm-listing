@@ -358,6 +358,32 @@ code {
   background: var(--field);
 }
 
+/* "/" hint for the keyboard shortcut. Only shown with a mouse, and only while the box is
+   empty and not focused. */
+.search-key {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  display: none;
+  min-width: 1.6em;
+  padding: 0 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8em;
+  line-height: 1.6;
+  text-align: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search input:placeholder-shown:not(:focus) ~ .search-key {
+    display: block;
+  }
+}
+
 /* ---------- Package list ---------- */
 
 .package-list {
@@ -575,6 +601,61 @@ code {
 .small-note {
   margin-top: 1.5rem;
   font-size: 0.85em;
+}
+
+.badge-muted {
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.dep-range {
+  color: var(--text);
+  font-size: 0.9em;
+}
+
+/* Gumroad, Docs, Download and Copy link under the description. */
+.modal-actions {
+  gap: 0.75rem;
+  justify-content: flex-start;
+}
+
+.modal-actions li {
+  margin: 0;
+}
+
+/* Every version of the package, newest first, in a box that scrolls on its own. */
+.versions {
+  max-height: 15rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--field);
+}
+
+.versions li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0;
+}
+
+.versions li + li {
+  border-top: 1px solid var(--line);
+}
+
+.version-name {
+  color: var(--text-strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.versions .btn-icon {
+  margin-left: auto;
+  width: 2.125rem;
+  height: 2.125rem;
 }
 
 /* ---------- Small screens ---------- */
