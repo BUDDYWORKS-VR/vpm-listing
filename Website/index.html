@@ -164,127 +164,133 @@
   </main>
 
   <dialog class="card modal" id="addToVccPrompt" aria-labelledby="addToVccPromptTitle">
-    <div class="modal-head">
-      <h3 class="modal-title" id="addToVccPromptTitle">Adding the listing to VCC</h3>
-      <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
-        <svg aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
+    <div class="modal-body">
+      <div class="modal-head">
+        <h3 class="modal-title" id="addToVccPromptTitle">Adding the listing to VCC</h3>
+        <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
+          <svg aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <p>Your browser should now ask to open the <strong>VRChat Creator Companion</strong>. Confirm it and VCC will show the listing for you to add.</p>
+      <p>Nothing happened? Press the button below, or add the listing by hand.</p>
+      <ul class="buttons buttons-cta">
+        <li>
+          <button type="button" class="btn btn-large btn-primary" id="addToVccPromptButton">
+            <svg aria-hidden="true"><use href="#i-plus"/></svg>
+            <span>Add to VCC</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="btn btn-large" id="addToVccPromptHelp">
+            <svg aria-hidden="true"><use href="#i-help"/></svg>
+            <span>How to add</span>
+          </button>
+        </li>
+      </ul>
     </div>
-    <p>Your browser should now ask to open the <strong>VRChat Creator Companion</strong>. Confirm it and VCC will show the listing for you to add.</p>
-    <p>Nothing happened? Press the button below, or add the listing by hand.</p>
-    <ul class="buttons buttons-cta">
-      <li>
-        <button type="button" class="btn btn-large btn-primary" id="addToVccPromptButton">
-          <svg aria-hidden="true"><use href="#i-plus"/></svg>
-          <span>Add to VCC</span>
-        </button>
-      </li>
-      <li>
-        <button type="button" class="btn btn-large" id="addToVccPromptHelp">
-          <svg aria-hidden="true"><use href="#i-help"/></svg>
-          <span>How to add</span>
-        </button>
-      </li>
-    </ul>
   </dialog>
 
   <dialog class="card modal" id="addListingToVccHelp" aria-labelledby="addListingToVccHelpTitle">
-    <div class="modal-head">
-      <h3 class="modal-title" id="addListingToVccHelpTitle">How to add this listing to your VCC</h3>
-      <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
-        <svg aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
+    <div class="modal-body">
+      <div class="modal-head">
+        <h3 class="modal-title" id="addListingToVccHelpTitle">How to add this listing to your VCC</h3>
+        <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
+          <svg aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <p>The quickest way is the <strong>Add to VCC</strong> button. To add the listing by hand, do the following:</p>
+      <ol class="steps">
+        <li>Open your VCC and go to <strong>Settings</strong></li>
+        <li>Click the <strong>Packages</strong> tab</li>
+        <li>Click <strong>Add Repository</strong></li>
+        <li>Paste the URL below into the field that appears</li>
+        <li>Click <strong>Add</strong></li>
+        <li>Check the repository info and click <strong>I Understand</strong></li>
+        <li>Open any of your projects to see the packages from the newly added listing</li>
+      </ol>
+      <h4 class="modal-label">Listing URL</h4>
+      <div class="url-field">
+        <input type="text" class="url-input" id="vccListingInfoUrlField" value="{{ listingInfo.Url | html.escape }}" readonly aria-label="Listing URL">
+        <button type="button" class="btn btn-small copy-button" data-copy-target="vccListingInfoUrlField">
+          <svg aria-hidden="true"><use href="#i-copy"/></svg>
+          <span>Copy</span>
+        </button>
+      </div>
+      <p class="small-note">You can read more about package listings <a href="https://vcc.docs.vrchat.com" target="_blank" rel="noopener">in the VCC docs</a>.</p>
     </div>
-    <p>The quickest way is the <strong>Add to VCC</strong> button. To add the listing by hand, do the following:</p>
-    <ol class="steps">
-      <li>Open your VCC and go to <strong>Settings</strong></li>
-      <li>Click the <strong>Packages</strong> tab</li>
-      <li>Click <strong>Add Repository</strong></li>
-      <li>Paste the URL below into the field that appears</li>
-      <li>Click <strong>Add</strong></li>
-      <li>Check the repository info and click <strong>I Understand</strong></li>
-      <li>Open any of your projects to see the packages from the newly added listing</li>
-    </ol>
-    <h4 class="modal-label">Listing URL</h4>
-    <div class="url-field">
-      <input type="text" class="url-input" id="vccListingInfoUrlField" value="{{ listingInfo.Url | html.escape }}" readonly aria-label="Listing URL">
-      <button type="button" class="btn btn-small copy-button" data-copy-target="vccListingInfoUrlField">
-        <svg aria-hidden="true"><use href="#i-copy"/></svg>
-        <span>Copy</span>
-      </button>
-    </div>
-    <p class="small-note">You can read more about package listings <a href="https://vcc.docs.vrchat.com" target="_blank" rel="noopener">in the VCC docs</a>.</p>
   </dialog>
 
   <dialog class="card modal" id="packageInfoModal" aria-labelledby="packageInfoName">
-    <div class="modal-head">
-      <div>
-        <h3 class="modal-title" id="packageInfoName">Package Name</h3>
-        <div class="modal-sub">
-          <code id="packageInfoId">com.package.id</code>
-          <span class="badge" id="packageInfoVersion">v1.0.0</span>
-          <span class="badge badge-muted hidden" id="packageInfoUnity" title="Minimum Unity version">Unity 2022.3+</span>
+    <div class="modal-body">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" id="packageInfoName">Package Name</h3>
+          <div class="modal-sub">
+            <code id="packageInfoId">com.package.id</code>
+            <span class="badge" id="packageInfoVersion">v1.0.0</span>
+            <span class="badge badge-muted hidden" id="packageInfoUnity" title="Minimum Unity version">Unity 2022.3+</span>
+          </div>
         </div>
-      </div>
-      <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
-        <svg aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
-    </div>
-
-    <h4 class="modal-label">Package Info</h4>
-    <p id="packageInfoDescription">Package Description</p>
-
-    <ul class="buttons modal-actions">
-      <li>
-        <a class="btn btn-small" id="packageInfoGumroad" href="#" target="_blank" rel="noopener">
-          <svg aria-hidden="true"><use href="#i-gumroad"/></svg>
-          <span>Gumroad</span>
-        </a>
-      </li>
-      <li>
-        <a class="btn btn-small" id="packageInfoDocs" href="#" target="_blank" rel="noopener">
-          <svg aria-hidden="true"><use href="#i-docs"/></svg>
-          <span>Docs</span>
-        </a>
-      </li>
-      <li>
-        <a class="btn btn-small" id="packageInfoZip" href="#">
-          <svg aria-hidden="true"><use href="#i-download"/></svg>
-          <span>Download .zip</span>
-        </a>
-      </li>
-      <li>
-        <button type="button" class="btn btn-small copy-button" id="packageInfoShare">
-          <svg aria-hidden="true"><use href="#i-copy"/></svg>
-          <span>Copy link</span>
+        <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close">
+          <svg aria-hidden="true"><use href="#i-close"/></svg>
         </button>
-      </li>
-    </ul>
+      </div>
 
-    <div id="packageInfoAuthorBlock">
-      <h4 class="modal-label">Author</h4>
-      <p><a href="#" target="_blank" rel="noopener" id="packageInfoAuthor">Author Name</a></p>
-    </div>
+      <h4 class="modal-label">Package Info</h4>
+      <p id="packageInfoDescription">Package Description</p>
 
-    <div id="packageInfoDependenciesBlock">
-      <h4 class="modal-label">Dependencies</h4>
-      <ul class="deps" id="packageInfoDependencies"></ul>
-    </div>
+      <ul class="buttons modal-actions">
+        <li>
+          <a class="btn btn-small" id="packageInfoGumroad" href="#" target="_blank" rel="noopener">
+            <svg aria-hidden="true"><use href="#i-gumroad"/></svg>
+            <span>Gumroad</span>
+          </a>
+        </li>
+        <li>
+          <a class="btn btn-small" id="packageInfoDocs" href="#" target="_blank" rel="noopener">
+            <svg aria-hidden="true"><use href="#i-docs"/></svg>
+            <span>Docs</span>
+          </a>
+        </li>
+        <li>
+          <a class="btn btn-small" id="packageInfoZip" href="#">
+            <svg aria-hidden="true"><use href="#i-download"/></svg>
+            <span>Download .zip</span>
+          </a>
+        </li>
+        <li>
+          <button type="button" class="btn btn-small copy-button" id="packageInfoShare">
+            <svg aria-hidden="true"><use href="#i-copy"/></svg>
+            <span>Copy link</span>
+          </button>
+        </li>
+      </ul>
 
-    <div id="packageInfoKeywordsBlock">
-      <h4 class="modal-label">Keywords</h4>
-      <div class="keywords" id="packageInfoKeywords"></div>
-    </div>
+      <div id="packageInfoAuthorBlock">
+        <h4 class="modal-label">Author</h4>
+        <p><a href="#" target="_blank" rel="noopener" id="packageInfoAuthor">Author Name</a></p>
+      </div>
 
-    <div id="packageInfoLicenseBlock">
-      <h4 class="modal-label">License &amp; Terms</h4>
-      <pre class="license-text" id="packageInfoLicenseText" tabindex="0" aria-label="License text"></pre>
-      <p class="small-note"><a href="#" target="_blank" rel="noopener" id="packageInfoLicenseLink">View on GitHub</a></p>
-    </div>
+      <div id="packageInfoDependenciesBlock">
+        <h4 class="modal-label">Dependencies</h4>
+        <ul class="deps" id="packageInfoDependencies"></ul>
+      </div>
 
-    <div id="packageInfoVersionsBlock">
-      <h4 class="modal-label">Versions</h4>
-      <ul class="versions" id="packageInfoVersions" tabindex="0" aria-label="All versions"></ul>
+      <div id="packageInfoKeywordsBlock">
+        <h4 class="modal-label">Keywords</h4>
+        <div class="keywords" id="packageInfoKeywords"></div>
+      </div>
+
+      <div id="packageInfoLicenseBlock">
+        <h4 class="modal-label">License &amp; Terms</h4>
+        <pre class="license-text" id="packageInfoLicenseText" tabindex="0" aria-label="License text"></pre>
+        <p class="small-note"><a href="#" target="_blank" rel="noopener" id="packageInfoLicenseLink">View on GitHub</a></p>
+      </div>
+
+      <div id="packageInfoVersionsBlock">
+        <h4 class="modal-label">Versions</h4>
+        <ul class="versions" id="packageInfoVersions" tabindex="0" aria-label="All versions"></ul>
+      </div>
     </div>
   </dialog>
 

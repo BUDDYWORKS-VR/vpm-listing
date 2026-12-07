@@ -480,14 +480,32 @@ code {
 
 /* ---------- Dialogs ---------- */
 
+/* The dialog box doesn't scroll itself: its scrollbar would run the full height and poke
+   out past the rounded corners of the dashed frame. The .modal-body inside scrolls instead.
+   The dialog's padding keeps that scrollbar clear of the corners, and the body's own
+   padding puts the content where the dialog's 2rem padding used to. */
 .modal {
   width: min(40rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   max-height: calc(100dvh - 2rem);
-  padding: 2rem;
-  overflow-y: auto;
+  padding: 1.5rem 0.75rem;
+  overflow: hidden;
   color: var(--text);
   box-shadow: 0 2rem 6rem rgba(0, 0, 0, 0.6);
+}
+
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.5rem 1.25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
 .modal::backdrop {
@@ -504,7 +522,7 @@ code {
   to { opacity: 1; transform: none; }
 }
 
-.modal > * + * {
+.modal-body > * + * {
   margin-top: 1rem;
 }
 
@@ -671,8 +689,12 @@ code {
   }
 
   .modal {
-    padding: 1.5rem 1.25rem;
+    padding: 1.25rem 0.5rem;
     border-radius: 1.5rem;
+  }
+
+  .modal-body {
+    padding: 0.25rem 0.75rem;
   }
 
   /* Narrow phones and foldable cover screens: the two big buttons share the row

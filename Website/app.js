@@ -423,7 +423,7 @@ const openPackage = async (id) => {
 
   setParam('package', pkg.id);
   openDialog(infoDialog);
-  infoDialog.scrollTop = 0;
+  infoDialog.querySelector('.modal-body').scrollTop = 0;
   return true;
 };
 
