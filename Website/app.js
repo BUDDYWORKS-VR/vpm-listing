@@ -83,6 +83,38 @@ $('addToVccPromptHelp').addEventListener('click', () => {
 // A "Copied!" note pops up above the button. The button itself stays the same, so its
 // width doesn't change and the URL field next to it doesn't shift.
 // The text comes from the input named by data-copy-target, or from data-copy-text.
+
+// Without clipboard access (older browsers, plain http, a denied permission) the text is
+// selected in a field and copied the old way. Text without a field of its own gets a
+// hidden one next to the button: inside an open dialog, anything outside it can't be selected.
+const copyText = async (text, field, button) => {
+  field?.select();
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const source = field ?? document.createElement('textarea');
+    if (!field) {
+      source.value = text;
+      source.readOnly = true;
+      source.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      button.parentElement.append(source);
+      source.focus({ preventScroll: true });
+      source.select();
+    }
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      if (!field) {
+        source.remove();
+        button.focus();
+      }
+    }
+  }
+};
+
 document.querySelectorAll('.copy-button').forEach((button) => {
   const note = document.createElement('span');
   note.className = 'copy-note';
@@ -94,13 +126,8 @@ document.querySelectorAll('.copy-button').forEach((button) => {
     const field = button.dataset.copyTarget ? $(button.dataset.copyTarget) : null;
     const text = field ? field.value : button.dataset.copyText;
     if (!text) return;
-    field?.select();
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      if (field) document.execCommand('copy');
-    }
-    note.textContent = 'Copied!';
+    const copied = await copyText(text, field, button);
+    note.textContent = copied ? 'Copied!' : "Couldn't copy";
     note.classList.add('is-visible');
     clearTimeout(timer);
     timer = setTimeout(() => note.classList.remove('is-visible'), 1200);
@@ -203,13 +230,11 @@ const packageDetails = async (id) => {
   const manifest = entry?.versions[row.dataset.version] ?? versions[0] ?? null;
   return {
     id: row.dataset.packageId,
-    row,
     version: row.dataset.version,
     zipUrl: row.querySelector('[data-link="zip"]')?.href ?? manifest?.url ?? '',
     licenseUrl: manifest?.licensesUrl ?? '',
     manifest,
     versions,
-    loaded: packages !== null,
   };
 };
 
@@ -377,27 +402,15 @@ const renderVersions = (pkg) => {
   info.versions.scrollTop = 0;
 };
 
-const openPackage = async (id) => {
-  const row = findRow(id);
-  if (!row) return false;
-  shownPackageId = row.dataset.packageId;
-  const pkg = await packageDetails(id);
-  if (shownPackageId !== pkg.id) return true; // Another package was opened meanwhile.
-  const { manifest } = pkg;
+// The parts that come from index.json. Hidden until it has loaded.
+const DETAIL_BLOCKS = ['packageInfoAuthorBlock', 'packageInfoDependenciesBlock', 'packageInfoKeywordsBlock', 'packageInfoLicenseBlock', 'packageInfoVersionsBlock'];
 
-  info.name.textContent = row.querySelector('.package-name').textContent;
-  info.id.textContent = pkg.id;
-  info.version.textContent = `v${pkg.version}`;
-  info.description.textContent = row.querySelector('.package-description').textContent;
+const renderDetails = (pkg) => {
+  const { manifest } = pkg;
 
   const unity = unityLabel(manifest);
   info.unity.textContent = unity;
   info.unity.classList.toggle('hidden', !unity);
-
-  setLinkButton(info.gumroad, row.dataset.gumroad);
-  setLinkButton(info.docs, row.dataset.docs);
-  setLinkButton(info.zip, pkg.zipUrl);
-  info.share.dataset.copyText = shareUrl(pkg.id);
 
   const author = typeof manifest?.author === 'string' ? { name: manifest.author } : (manifest?.author ?? {});
   toggleBlock('packageInfoAuthorBlock', !!author.name);
@@ -434,10 +447,36 @@ const openPackage = async (id) => {
   renderVersions(pkg);
 
   showLicense(pkg);
+};
 
-  setParam('package', pkg.id);
+// The dialog opens straight away with what the package row shows. The details from
+// index.json follow as soon as it has loaded, which on a normal connection is before
+// the dialog is first drawn. A slow or failed index.json never keeps the dialog shut.
+const openPackage = (id) => {
+  const row = findRow(id);
+  if (!row) return false;
+  const packageId = row.dataset.packageId;
+  shownPackageId = packageId;
+
+  info.name.textContent = row.querySelector('.package-name').textContent;
+  info.id.textContent = packageId;
+  info.version.textContent = `v${row.dataset.version}`;
+  info.description.textContent = row.querySelector('.package-description').textContent;
+  info.unity.classList.add('hidden');
+  DETAIL_BLOCKS.forEach((block) => toggleBlock(block, false));
+
+  setLinkButton(info.gumroad, row.dataset.gumroad);
+  setLinkButton(info.docs, row.dataset.docs);
+  setLinkButton(info.zip, row.querySelector('[data-link="zip"]')?.href);
+  info.share.dataset.copyText = shareUrl(packageId);
+
+  setParam('package', packageId);
   openDialog(infoDialog);
   infoDialog.querySelector('.modal-body').scrollTop = 0;
+
+  packageDetails(packageId).then((pkg) => {
+    if (shownPackageId === pkg.id) renderDetails(pkg); // Unless it was closed or another package opened meanwhile.
+  });
   return true;
 };
 
