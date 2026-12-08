@@ -4,7 +4,14 @@
 
 const $ = (id) => document.getElementById(id);
 const LISTING_URL = $('vccUrlField').value;
-const addToVcc = () => window.location.assign(`vcc://vpm/addRepo?url=${encodeURIComponent(LISTING_URL)}`);
+
+// Package managers that accept the listing via a URL scheme. ALCOM (1.2+) always
+// registers alcom:, but only takes over vcc: when the user opts in.
+const APPS = {
+  vcc: { name: 'VCC', fullName: 'VRChat Creator Companion', scheme: 'vcc' },
+  alcom: { name: 'ALCOM', fullName: 'ALCOM app', scheme: 'alcom' },
+};
+const addRepo = (app) => window.location.assign(`${app.scheme}://vpm/addRepo?url=${encodeURIComponent(LISTING_URL)}`);
 
 // ---------- Query parameters ----------
 // Names are matched case-insensitively, so ?addVPM, ?addvpm and ?Package all work.
@@ -47,18 +54,25 @@ document.querySelectorAll('dialog').forEach((dialog) => {
 const helpDialog = $('addListingToVccHelp');
 $('urlBarHelp').addEventListener('click', () => openDialog(helpDialog));
 
-// ---------- Add to VCC prompt ----------
-// Shown by the main "Add to VCC" button and by the ?addVPM deep link.
+// ---------- Add to VCC / ALCOM prompt ----------
+// Shown by the "Add to VCC" / "Add to ALCOM" buttons and by the ?addVPM / ?addALCOM deep links.
 // Discord embed buttons only allow https links, so the embed points at
-// https://repo.buddyworks.wtf/?addVPM and the page forwards to vcc:// itself.
+// https://repo.buddyworks.wtf/?addVPM (or ?addALCOM) and the page forwards to the URL scheme itself.
 
 const promptDialog = $('addToVccPrompt');
-const promptAddToVcc = () => {
+let promptApp = APPS.vcc;
+const promptAddRepo = (app) => {
+  promptApp = app;
+  for (const [field, value] of Object.entries(app)) {
+    promptDialog.querySelectorAll(`[data-app="${field}"]`).forEach((el) => { el.textContent = value; });
+  }
+  $('addToVccPromptAlcomNote').classList.toggle('hidden', app !== APPS.alcom);
   openDialog(promptDialog);
-  addToVcc();
+  addRepo(app);
 };
-$('vccAddRepoButton').addEventListener('click', promptAddToVcc);
-$('addToVccPromptButton').addEventListener('click', addToVcc);
+$('vccAddRepoButton').addEventListener('click', () => promptAddRepo(APPS.vcc));
+$('alcomAddRepoButton').addEventListener('click', () => promptAddRepo(APPS.alcom));
+$('addToVccPromptButton').addEventListener('click', () => addRepo(promptApp));
 $('addToVccPromptHelp').addEventListener('click', () => {
   promptDialog.close();
   openDialog(helpDialog);
@@ -487,13 +501,15 @@ document.querySelectorAll('.rowPackageInfoButton').forEach((button) => {
 });
 
 // ---------- Deep links ----------
-// ?addVPM opens the Add to VCC prompt. ?package=<id> opens that package's info dialog.
+// ?addVPM / ?addALCOM open the Add to VCC / ALCOM prompt. ?package=<id> opens that package's info dialog.
 
-if (getParam('addvpm') !== null) {
-  // Drop the parameter so a reload doesn't trigger VCC again.
+const deepLinkApp = getParam('addvpm') !== null ? APPS.vcc : getParam('addalcom') !== null ? APPS.alcom : null;
+if (deepLinkApp) {
+  // Drop the parameters so a reload doesn't trigger the app again.
   setParam('addvpm', null);
+  setParam('addalcom', null);
   setParam('package', null);
-  promptAddToVcc();
+  promptAddRepo(deepLinkApp);
 } else {
   const linked = getParam('package');
   if (linked !== null && !findRow(linked)) setParam('package', null);

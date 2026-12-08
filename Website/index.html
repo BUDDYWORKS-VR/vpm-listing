@@ -16,7 +16,7 @@
   <meta content="BUDDYWORKS VPM Listing" property="og:image:alt" />
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#FDDA0D" />
-  <script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":16636429,"components":[{"type":10,"content":"# BUDDYWORKS VPM Listing"},{"type":9,"components":[{"type":10,"content":"**The official BUDDYWORKS listing for the VRChat Creator Companion.**\n\nAll our tools and prefabs in one place. Add the listing once and get every package and update right inside VCC."}],"accessory":{"type":11,"media":{"url":"https://buddyworks.wtf/assets/images/favicon.png"}}},{"type":14,"spacing":1},{"type":10,"content":"-# Listing URL: `https://repo.buddyworks.wtf/index.json`"},{"type":1,"components":[{"type":2,"style":5,"url":"https://repo.buddyworks.wtf/?addVPM","label":"➕ Add to VCC"},{"type":2,"style":5,"url":"https://repo.buddyworks.wtf","label":"📦 Packages"},{"type":2,"style":5,"url":"https://docs.buddyworks.wtf","label":"📖 Docs"}]}]}}</script>
+  <script id="discord:component-embed" type="application/json">{"component":{"type":17,"accent_color":16636429,"components":[{"type":10,"content":"# BUDDYWORKS VPM Listing"},{"type":9,"components":[{"type":10,"content":"**The official BUDDYWORKS listing for the VRChat Creator Companion.**\n\nAll our tools and prefabs in one place. Add the listing once and get every package and update right inside VCC or ALCOM."}],"accessory":{"type":11,"media":{"url":"https://buddyworks.wtf/assets/images/favicon.png"}}},{"type":14,"spacing":1},{"type":10,"content":"-# Listing URL: `https://repo.buddyworks.wtf/index.json`"},{"type":1,"components":[{"type":2,"style":5,"url":"https://repo.buddyworks.wtf/?addVPM","label":"➕ Add to VCC"},{"type":2,"style":5,"url":"https://repo.buddyworks.wtf/?addALCOM","label":"➕ Add to ALCOM"},{"type":2,"style":5,"url":"https://repo.buddyworks.wtf","label":"📦 Packages"},{"type":2,"style":5,"url":"https://docs.buddyworks.wtf","label":"📖 Docs"}]}]}}</script>
   <link rel="icon" href="favicon.ico">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -59,6 +59,12 @@
           <button type="button" class="btn btn-large btn-primary" id="vccAddRepoButton">
             <svg aria-hidden="true"><use href="#i-plus"/></svg>
             <span>Add to VCC</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="btn btn-large" id="alcomAddRepoButton">
+            <svg aria-hidden="true"><use href="#i-plus"/></svg>
+            <span>Add to ALCOM</span>
           </button>
         </li>
         <li>
@@ -171,18 +177,19 @@
   <dialog class="card modal" id="addToVccPrompt" aria-labelledby="addToVccPromptTitle">
     <div class="modal-body">
       <div class="modal-head">
-        <h3 class="modal-title" id="addToVccPromptTitle">Adding the listing to VCC</h3>
+        <h3 class="modal-title" id="addToVccPromptTitle">Adding the listing to <span data-app="name">VCC</span></h3>
         <button type="button" class="btn btn-small btn-icon modal-close" aria-label="Close" autofocus>
           <svg aria-hidden="true"><use href="#i-close"/></svg>
         </button>
       </div>
-      <p>Your browser should now ask to open the <strong>VRChat Creator Companion</strong>. Confirm it and VCC will show the listing for you to add.</p>
+      <p>Your browser should now ask to open the <strong data-app="fullName">VRChat Creator Companion</strong>. Confirm it and <span data-app="name">VCC</span> will show the listing for you to add.</p>
       <p>Nothing happened? Press the button below, or add the listing by hand.</p>
+      <p class="small-note hidden" id="addToVccPromptAlcomNote">The <strong>Add to ALCOM</strong> button needs ALCOM 1.2 or newer. On older versions, add the listing by hand.</p>
       <ul class="buttons buttons-cta">
         <li>
           <button type="button" class="btn btn-large btn-primary" id="addToVccPromptButton">
             <svg aria-hidden="true"><use href="#i-plus"/></svg>
-            <span>Add to VCC</span>
+            <span>Add to <span data-app="name">VCC</span></span>
           </button>
         </li>
         <li>
@@ -213,6 +220,7 @@
         <li>Check the repository info and click <strong>I Understand</strong></li>
         <li>Open any of your projects to see the packages from the newly added listing</li>
       </ol>
+      <p>Using <strong>ALCOM</strong>? Press <strong>Add to ALCOM</strong>, or add the same URL in ALCOM's repository settings.</p>
       <h4 class="modal-label">Listing URL</h4>
       <div class="url-field">
         <input type="text" class="url-input" id="vccListingInfoUrlField" value="{{ listingInfo.Url | html.escape }}" readonly aria-label="Listing URL">
